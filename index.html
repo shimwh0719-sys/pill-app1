@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
+</head>
+
+<body>
+
+<h1>약 분류기</h1>
+
+<button onclick="init()">시작</button>
+
+<div id="webcam-container"></div>
+
+<h2 id="result">결과</h2>
+
+<script>
+
+const URL =
+"https://teachablemachine.withgoogle.com/models/ZgOAUXhkb/";
+
+let model, webcam;
+
+async function init() {
+
+  const modelURL = URL + "model.json";
+
+  const metadataURL = URL + "metadata.json";
+
+  model = await tmImage.load(modelURL, metadataURL);
+
+  webcam = new tmImage.Webcam(300,300,true);
+
+  await webcam.setup();
+
+  await webcam.play();
+
+  window.requestAnimationFrame(loop);
+
+  document.getElementById("webcam-container")
+    .appendChild(webcam.canvas);
+}
+
+async function loop() {
+
+  webcam.update();
+
+  await predict();
+
+  window.requestAnimationFrame(loop);
+}
+
+let lastSpoken = "";
+
+async function predict() {
+
+  const prediction =
+    await model.predict(webcam.canvas);
+
+  let highest = prediction[0];
+
+  for(let i=1; i<prediction.length; i++){
+
+    if(prediction[i].probability >
+       highest.probability){
+
+       highest = prediction[i];
+    }
+  }
+
+  const resultText =
+    highest.className + " "
+    + (highest.probability*100).toFixed(1)
+    + "%";
+
+  document.getElementById("result")
+    .innerHTML = resultText;
+
+  if(highest.probability > 0.8 &&
+     highest.className != lastSpoken){
+
+      speechSynthesis.speak(
+        new SpeechSynthesisUtterance(
+          highest.className
+        )
+      );
+
+      lastSpoken = highest.className;
+  }
+}
+
+</script>
+
+</body>
+</html>
